@@ -93,7 +93,7 @@ export type ProspectRequest = {
   uf?: string | null;
   observacao?: string | null;
 };
-export type ListarProspectsParams = Paginacao & { busca?: string; status?: StatusProspect };
+export type ListarProspectsParams = Paginacao & { busca?: string; status?: StatusProspect; cidade?: string; uf?: string };
 export type AlterarStatusProspectRequest = {
   status: StatusProspect;
   empresaGuid?: string | null;

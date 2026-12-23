@@ -11,6 +11,7 @@ import { TextField } from "@/components/ui/TextField";
 import { useProspects } from "@/hooks/admin/useDados";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { UFS } from "@/lib/estados";
 import { statusProspectInfo } from "@/lib/format/status";
 import { prospectFiltrosSchema } from "@/lib/schemas/filtros";
 import { STATUS_PROSPECT, type Prospect } from "@/types/admin";
@@ -27,8 +28,8 @@ export function ProspeccaoView() {
   const quadro = filtros.visao === "quadro";
   const consulta = useProspects(
     quadro
-      ? { busca: filtros.busca, pagina: 1, tamanhoPagina: TAMANHO_QUADRO }
-      : { busca: filtros.busca, status: filtros.status, pagina: filtros.pagina, tamanhoPagina: filtros.tamanhoPagina },
+      ? { busca: filtros.busca, cidade: filtros.cidade, uf: filtros.uf, pagina: 1, tamanhoPagina: TAMANHO_QUADRO }
+      : { busca: filtros.busca, status: filtros.status, cidade: filtros.cidade, uf: filtros.uf, pagina: filtros.pagina, tamanhoPagina: filtros.tamanhoPagina },
   );
 
   const [texto, setTexto] = useState(filtros.busca ?? "");
@@ -36,6 +37,12 @@ export function ProspeccaoView() {
   useEffect(() => {
     if (busca !== (filtros.busca ?? "")) atualizar({ busca });
   }, [busca, filtros.busca, atualizar]);
+
+  const [textoCidade, setTextoCidade] = useState(filtros.cidade ?? "");
+  const cidade = useDebouncedValue(textoCidade.trim(), 300);
+  useEffect(() => {
+    if (cidade !== (filtros.cidade ?? "")) atualizar({ cidade, pagina: 1 });
+  }, [cidade, filtros.cidade, atualizar]);
 
   const [criando, setCriando] = useState(false);
   const [mudando, setMudando] = useState<Prospect | null>(null);
@@ -72,10 +79,20 @@ export function ProspeccaoView() {
             ))}
           </SelectField>
         )}
+        <TextField label="Cidade" placeholder="Nome da cidade" value={textoCidade} onChange={(e) => setTextoCidade(e.target.value)} />
+        <SelectField label="UF" value={filtros.uf ?? ""} onChange={(e) => atualizar({ uf: e.target.value === "" ? undefined : e.target.value, pagina: 1 })}>
+          <option value="">Todas</option>
+          {UFS.map((uf) => (
+            <option key={uf} value={uf}>
+              {uf}
+            </option>
+          ))}
+        </SelectField>
         <Button
           variant="ghost"
           onClick={() => {
             setTexto("");
+            setTextoCidade("");
             limpar();
           }}
         >

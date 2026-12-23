@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UFS } from "@/lib/estados";
 import { METODO_PAGAMENTO, STATUS_ASSINATURA, STATUS_PAGAMENTO, STATUS_PROSPECT } from "@/types/admin";
 import { numeroDe, paginacaoShape } from "./comuns";
 
@@ -39,6 +40,8 @@ export const cobrancasFiltrosSchema = z.object({
 export const prospectFiltrosSchema = z.object({
   busca: z.string().optional(),
   status: numeroDe(Object.values(STATUS_PROSPECT)).optional(),
+  cidade: z.string().optional(),
+  uf: z.enum(UFS).optional().catch(undefined),
   visao: z.enum(["lista", "quadro"]).default("lista"),
   ...paginacaoShape,
 });
