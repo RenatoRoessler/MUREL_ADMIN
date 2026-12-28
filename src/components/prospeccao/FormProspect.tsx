@@ -9,6 +9,7 @@ import { useAcoesProspect } from "@/hooks/admin/useMutacoes";
 import { useToast } from "@/hooks/useToast";
 import { ApiError } from "@/lib/api/errors";
 import { NOMES_UF, UFS } from "@/lib/estados";
+import { maskPhone } from "@/lib/format/phone";
 import { errosPorCampo } from "@/lib/schemas/autenticacao";
 import { vazioParaUndefined } from "@/lib/schemas/cobrancas";
 import { novoProspectSchema } from "@/lib/schemas/prospect";
@@ -33,10 +34,11 @@ function Formulario({ onClose, onCriado }: FormProspectProps) {
   const [campos, setCampos] = useState(VAZIO);
   const [erros, setErros] = useState<Record<string, string>>({});
 
-  const campo = (nome: keyof typeof VAZIO) => ({
+  const campo = (nome: keyof typeof VAZIO, mascara?: (valor: string) => string) => ({
     value: campos[nome],
     error: erros[nome],
-    onChange: (event: { target: { value: string } }) => setCampos((atual) => ({ ...atual, [nome]: event.target.value })),
+    onChange: (event: { target: { value: string } }) =>
+      setCampos((atual) => ({ ...atual, [nome]: mascara ? mascara(event.target.value) : event.target.value })),
   });
 
   async function enviar(event: FormEvent) {
@@ -72,7 +74,7 @@ function Formulario({ onClose, onCriado }: FormProspectProps) {
     <Modal open title="Novo prospect" onClose={enviando ? () => {} : onClose}>
       <Form onSubmit={enviar} noValidate>
         <TextField label="Empresa" autoComplete="off" {...campo("nome")} />
-        <TextField label="WhatsApp" type="tel" inputMode="tel" placeholder="(19) 99999-9999" {...campo("telefone")} />
+        <TextField label="WhatsApp" type="tel" inputMode="tel" placeholder="(19) 99999-9999" {...campo("telefone", maskPhone)} />
         <TextField label="Endereço (opcional)" placeholder="Rua, número e bairro" {...campo("observacao")} />
         <TextField label="Cidade" {...campo("cidade")} />
         <SelectField label="Estado" {...campo("uf")}>
