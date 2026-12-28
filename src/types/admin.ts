@@ -18,8 +18,54 @@ export const STATUS_ASSINATURA = {
 } as const;
 export type StatusAssinatura = (typeof STATUS_ASSINATURA)[keyof typeof STATUS_ASSINATURA];
 
-export const STATUS_PROSPECT = { Novo: 1, EmContato: 2, Proposta: 3, Convertido: 4, Perdido: 5 } as const;
+// O 3 (Proposta) foi extinto na API e não é reaproveitado.
+export const STATUS_PROSPECT = { Novo: 1, EmContato: 2, Convertido: 4, Perdido: 5, EmTeste: 6, NaoExiste: 7 } as const;
 export type StatusProspect = (typeof STATUS_PROSPECT)[keyof typeof STATUS_PROSPECT];
+
+export const RESULTADO_PROSPECT = {
+  AguardandoRetorno: 1,
+  NaoRespondeu: 2,
+  FalarDepois: 3,
+  TemInteresse: 4,
+  VisitaMarcada: 5,
+  ComecouTeste: 6,
+  AcompanhamentoFeito: 7,
+  VirouCliente: 8,
+  SemInteresse: 9,
+  NumeroErrado: 10,
+  LocalNaoExiste: 11,
+  Reabrir: 12,
+} as const;
+export type ResultadoProspect = (typeof RESULTADO_PROSPECT)[keyof typeof RESULTADO_PROSPECT];
+
+// 1 a 5: motivos de Perdido. 11 a 13: motivos de Não existe.
+export const MOTIVO_PROSPECT = {
+  JaUsaOutroSistema: 1,
+  PrecisaDeImpressora: 2,
+  Preco: 3,
+  NaoQuerMudarAgora: 4,
+  Outro: 5,
+  FechouDefinitivamente: 11,
+  MudouDeRamo: 12,
+  SemEstacionamentoNoEndereco: 13,
+} as const;
+export type MotivoProspect = (typeof MOTIVO_PROSPECT)[keyof typeof MOTIVO_PROSPECT];
+
+export const CANAL_PROSPECT = { WhatsApp: 1, Ligacao: 2 } as const;
+export type CanalProspect = (typeof CANAL_PROSPECT)[keyof typeof CANAL_PROSPECT];
+
+// 1 a 3: Novo. 4 a 6: Em contato. 7 e 8: Em teste.
+export const GRUPO_PROSPECT = {
+  MinhaCarteira: 1,
+  OutrasCarteiras: 2,
+  Disponiveis: 3,
+  Atrasados: 4,
+  ParaHoje: 5,
+  Proximos: 6,
+  PrecisamDeAtencao: 7,
+  EmDia: 8,
+} as const;
+export type GrupoProspect = (typeof GRUPO_PROSPECT)[keyof typeof GRUPO_PROSPECT];
 
 // Autenticação
 export type AdminPrimeiroAcessoRequest = { email: string };
@@ -93,11 +139,32 @@ export type ProspectRequest = {
   uf?: string | null;
   observacao?: string | null;
 };
-export type ListarProspectsParams = Paginacao & { busca?: string; status?: StatusProspect; cidade?: string; uf?: string };
+export type FiltrosProspeccao = { busca?: string; cidade?: string; uf?: string; responsavelGuid?: string };
+export type ListarProspectsParams = Paginacao &
+  FiltrosProspeccao & { status?: StatusProspect; grupo?: GrupoProspect };
+export type ResumoProspeccaoParams = FiltrosProspeccao;
+export type LocalidadesProspeccaoParams = { status?: StatusProspect; responsavelGuid?: string; uf?: string };
+export type LoteProspeccaoParams = Pick<FiltrosProspeccao, "busca" | "cidade" | "uf">;
 export type AlterarStatusProspectRequest = {
   status: StatusProspect;
   empresaGuid?: string | null;
+  motivo?: MotivoProspect | null;
   anotacao?: string | null;
+};
+export type RegistrarResultadoProspectRequest = {
+  resultado: ResultadoProspect;
+  canal?: CanalProspect | null;
+  data?: string | null; // yyyy-MM-dd; vazio = prazo padrão
+  hora?: string | null; // HH:mm
+  motivo?: MotivoProspect | null;
+  anotacao?: string | null;
+  empresaGuid?: string | null;
+};
+export type ProspectQualificacaoRequest = {
+  vagas?: string | null;
+  sistemaAtual?: string | null;
+  decisor?: string | null;
+  maiorProblema?: string | null;
 };
 export type ProspectInteracaoRequest = { anotacao: string; data?: string | null };
 
@@ -263,9 +330,59 @@ export type Prospect = {
   dataCriacao: string;
   dataAlteracao: string | null;
   dataUltimaInteracao: string | null;
+  // Carteira: sem responsável = disponível.
+  responsavelId: number | null;
+  responsavelGuid: string | null;
+  responsavelNome: string | null;
+  minhaCarteira: boolean;
+  grupo: GrupoProspect | null;
+  // Próxima ação: data "yyyy-MM-dd" e hora "HH:mm".
+  proximaAcao: number | null;
+  proximaAcaoDescricao: string | null;
+  proximaAcaoData: string | null;
+  proximaAcaoHora: string | null;
+  tentativas: number;
+  respondeu: boolean;
+  motivo: MotivoProspect | null;
+  motivoDescricao: string | null;
+  // "Para entender o negócio".
+  vagas: string | null;
+  sistemaAtual: string | null;
+  decisor: string | null;
+  maiorProblema: string | null;
+  // Teste.
+  dataInicioTeste: string | null;
+  diasRestantesTeste: number | null;
+  entradasUltimos7Dias: number | null;
+  ultimaEntrada: string | null;
+  diasSemEntrada: number | null;
+  usoParado: boolean | null;
+  usoDescricao: string | null;
   // Só vem preenchido no detalhe (GET /prospeccao/{id}).
   interacoes: ProspectInteracao[] | null;
 };
+
+export type OpcaoProspeccao = { id: number; descricao: string };
+export type StatusOpcaoProspeccao = OpcaoProspeccao & { resultados: ResultadoProspect[] };
+export type ResultadoOpcaoProspeccao = OpcaoProspeccao & { diasPadrao: number | null };
+export type OpcoesProspeccao = {
+  tamanhoLote: number;
+  maximoTentativas: number;
+  diasPausa: number;
+  diasTeste: number;
+  diasUsoParado: number;
+  status: StatusOpcaoProspeccao[];
+  resultados: ResultadoOpcaoProspeccao[];
+  canais: OpcaoProspeccao[];
+  motivosPerda: OpcaoProspeccao[];
+  motivosNaoExiste: OpcaoProspeccao[];
+};
+export type ResponsavelProspeccao = { adminGuid: string; nome: string; logado: boolean };
+export type ResumoProspeccaoItem = { status: StatusProspect; descricao: string; quantidade: number };
+export type LocalidadeProspeccao = { uf: string; cidade: string | null; quantidade: number };
+export type LocalidadesProspeccao = { total: number; itens: LocalidadeProspeccao[] };
+export type GrupoProspectTotal = { grupo: GrupoProspect; descricao: string; quantidade: number };
+export type PaginaProspects = PaginaAdmin<Prospect> & { grupos: GrupoProspectTotal[] };
 
 // --- Formatos NÃO observados na API real (a base ainda não tem esses dados). ---
 // Os campos abaixo são palpites a partir dos nomes dos pedidos e das respostas vizinhas. As telas
@@ -307,7 +424,15 @@ export type Inadimplente = {
 };
 
 export type ProspectInteracao = {
-  anotacao: string;
+  prospectInteracaoId: number;
+  adminNome: string | null;
+  // Nulos nos registros antigos (só anotação).
+  resultado: ResultadoProspect | null;
+  resultadoDescricao: string | null;
+  canal: CanalProspect | null;
+  canalDescricao: string | null;
+  motivo: MotivoProspect | null;
+  motivoDescricao: string | null;
+  anotacao: string | null;
   data: string;
-  adminNome?: string | null;
 };

@@ -37,12 +37,22 @@ export const cobrancasFiltrosSchema = z.object({
   ...paginacaoShape,
 });
 
+// A aba é o status. Em contato é a aba padrão (o que há para fazer hoje); Convertido só existe no placar.
+export const ABAS_PROSPECCAO = [
+  STATUS_PROSPECT.Novo,
+  STATUS_PROSPECT.EmContato,
+  STATUS_PROSPECT.EmTeste,
+  STATUS_PROSPECT.Perdido,
+  STATUS_PROSPECT.NaoExiste,
+] as const;
+
 export const prospectFiltrosSchema = z.object({
   busca: z.string().optional(),
-  status: numeroDe(Object.values(STATUS_PROSPECT)).optional(),
+  status: numeroDe(ABAS_PROSPECCAO).catch(STATUS_PROSPECT.EmContato).default(STATUS_PROSPECT.EmContato),
   cidade: z.string().optional(),
   uf: z.enum(UFS).optional().catch(undefined),
-  visao: z.enum(["lista", "quadro"]).default("lista"),
+  responsavelGuid: z.uuid().optional().catch(undefined),
+  ficha: z.coerce.number().int().positive().optional().catch(undefined),
   ...paginacaoShape,
 });
 

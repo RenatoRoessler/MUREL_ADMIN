@@ -9,6 +9,8 @@ import type {
   ListarCobrancasParams,
   ListarEmpresasParams,
   ListarProspectsParams,
+  LocalidadesProspeccaoParams,
+  ResumoProspeccaoParams,
   ListarTrialsParams,
   PrevisaoParams,
   RecebimentosParams,
@@ -72,6 +74,39 @@ export const useProspects = (filtros: ListarProspectsParams) =>
     queryKey: queryKeys.prospeccao.list(filtros),
     queryFn: () => adminProspeccao.listar(filtros),
     placeholderData: keepPreviousData,
+  });
+
+// Regras e listas de apoio mudam raramente: ficam em cache por mais tempo.
+const DEZ_MINUTOS = 10 * 60 * 1000;
+
+export const useOpcoesProspeccao = () =>
+  useQuery({
+    queryKey: queryKeys.prospeccao.opcoes,
+    queryFn: () => adminProspeccao.opcoes(),
+    staleTime: DEZ_MINUTOS,
+  });
+
+export const useResponsaveisProspeccao = () =>
+  useQuery({
+    queryKey: queryKeys.prospeccao.responsaveis,
+    queryFn: () => adminProspeccao.responsaveis(),
+    staleTime: DEZ_MINUTOS,
+  });
+
+export const useResumoProspeccao = (filtros: ResumoProspeccaoParams, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.prospeccao.resumo(filtros),
+    queryFn: () => adminProspeccao.resumo(filtros),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const useLocalidadesProspeccao = (filtros: LocalidadesProspeccaoParams, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.prospeccao.localidades(filtros),
+    queryFn: () => adminProspeccao.localidades(filtros),
+    placeholderData: keepPreviousData,
+    enabled,
   });
 
 export const useProspect = (prospectId: number) =>

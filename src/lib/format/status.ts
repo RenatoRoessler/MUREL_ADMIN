@@ -34,9 +34,10 @@ const PAGAMENTO: Record<StatusPagamento, StatusInfo> = {
 const PROSPECT: Record<StatusProspect, StatusInfo> = {
   [STATUS_PROSPECT.Novo]: { label: "Novo", tone: "info" },
   [STATUS_PROSPECT.EmContato]: { label: "Em contato", tone: "aviso" },
-  [STATUS_PROSPECT.Proposta]: { label: "Proposta", tone: "aviso" },
+  [STATUS_PROSPECT.EmTeste]: { label: "Em teste", tone: "ok" },
   [STATUS_PROSPECT.Convertido]: { label: "Convertido", tone: "ok" },
   [STATUS_PROSPECT.Perdido]: { label: "Perdido", tone: "neutro" },
+  [STATUS_PROSPECT.NaoExiste]: { label: "Não existe", tone: "neutro" },
 };
 
 const METODO: Record<MetodoPagamento, string> = {

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { FichaProspect } from "@/components/prospeccao/FichaProspect";
+import { notFound, redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Prospect" };
 
+// A ficha agora é um painel da própria tela de prospecção; o link antigo continua valendo.
 export default async function ProspectPage({ params }: { params: Promise<{ prospectId: string }> }) {
   const { prospectId } = await params;
   const id = Number(prospectId);
-  // O id da rota é inteiro; qualquer outra coisa nem chega a consultar a API.
   if (!Number.isInteger(id) || id <= 0) notFound();
-  return <FichaProspect prospectId={id} />;
+  redirect(`/prospeccao?ficha=${id}`);
 }

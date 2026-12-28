@@ -9,9 +9,12 @@ import type {
   BaixaCobrancaRequest,
   EstenderTrialRequest,
   LancarCobrancaRequest,
+  LoteProspeccaoParams,
   MotivoRequest,
   ProspectInteracaoRequest,
+  ProspectQualificacaoRequest,
   ProspectRequest,
+  RegistrarResultadoProspectRequest,
 } from "@/types/admin";
 
 // Toda escrita termina invalidando o que ela pode ter mudado, inclusive a auditoria (cada ação gera um registro).
@@ -105,6 +108,24 @@ export function useAcoesProspect() {
     registrarInteracao: useMutation({
       mutationFn: ({ prospectId, body }: { prospectId: number; body: ProspectInteracaoRequest }) =>
         adminProspeccao.registrarInteracao(prospectId, body),
+      onSuccess: aposSucesso,
+    }),
+    adicionarNaCarteira: useMutation({
+      mutationFn: (prospectId: number) => adminProspeccao.adicionarNaCarteira(prospectId),
+      onSuccess: aposSucesso,
+    }),
+    pegarLote: useMutation({
+      mutationFn: (filtros: LoteProspeccaoParams) => adminProspeccao.pegarLote(filtros),
+      onSuccess: aposSucesso,
+    }),
+    registrarResultado: useMutation({
+      mutationFn: ({ prospectId, body }: { prospectId: number; body: RegistrarResultadoProspectRequest }) =>
+        adminProspeccao.registrarResultado(prospectId, body),
+      onSuccess: aposSucesso,
+    }),
+    salvarQualificacao: useMutation({
+      mutationFn: ({ prospectId, body }: { prospectId: number; body: ProspectQualificacaoRequest }) =>
+        adminProspeccao.salvarQualificacao(prospectId, body),
       onSuccess: aposSucesso,
     }),
   };

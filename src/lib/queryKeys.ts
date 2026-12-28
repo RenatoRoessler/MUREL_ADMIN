@@ -27,6 +27,10 @@ export const queryKeys = {
     all: ["prospeccao"] as const,
     list: (filtros: unknown) => ["prospeccao", "list", filtros] as const,
     detail: (prospectId: number) => ["prospeccao", "detail", prospectId] as const,
+    opcoes: ["prospeccao", "opcoes"] as const,
+    responsaveis: ["prospeccao", "responsaveis"] as const,
+    resumo: (filtros: unknown) => ["prospeccao", "resumo", filtros] as const,
+    localidades: (filtros: unknown) => ["prospeccao", "localidades", filtros] as const,
   },
   auditoria: {
     all: ["auditoria"] as const,

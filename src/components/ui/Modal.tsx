@@ -4,25 +4,25 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";
 
-const Overlay = styled.div`
+const Overlay = styled.div<{ $lateral: boolean }>`
   position: fixed;
   inset: 0;
   z-index: ${({ theme }) => theme.zIndex.modal};
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: ${({ theme }) => theme.space[3]}px;
+  align-items: ${({ $lateral }) => ($lateral ? "stretch" : "center")};
+  justify-content: ${({ $lateral }) => ($lateral ? "flex-end" : "center")};
+  padding: ${({ theme, $lateral }) => ($lateral ? 0 : theme.space[3])}px;
   background: rgba(7, 12, 22, 0.72);
 `;
 
-const Panel = styled.div`
+const Panel = styled.div<{ $lateral: boolean }>`
   width: min(520px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: ${({ $lateral }) => ($lateral ? "100dvh" : "calc(100vh - 32px)")};
   overflow-y: auto;
   padding: ${({ theme }) => theme.space[4]}px;
   background: ${({ theme }) => theme.colors.superficieElevada};
   border: 1px solid ${({ theme }) => theme.colors.faixaCinza};
-  border-radius: ${({ theme }) => theme.radii.lg};
+  border-radius: ${({ theme, $lateral }) => ($lateral ? 0 : theme.radii.lg)};
   box-shadow: ${({ theme }) => theme.shadows.modal};
 `;
 
@@ -39,9 +39,11 @@ type ModalProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** "lateral": painel ancorado à direita, em altura total (ficha de um registro). */
+  variant?: "centro" | "lateral";
 };
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, title, onClose, children, variant = "centro" }: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -88,10 +90,15 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
   }, [open]);
 
   if (!open) return null;
+  const lateral = variant === "lateral";
 
   return createPortal(
-    <Overlay>
-      <Panel ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+    <Overlay
+      $lateral={lateral}
+      // Só a ficha lateral fecha ao clicar fora; nos formulários um clique perdido não pode descartar o que foi digitado.
+      onMouseDown={lateral ? (e) => e.target === e.currentTarget && onCloseRef.current() : undefined}
+    >
+      <Panel $lateral={lateral} ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <Title id={titleId}>{title}</Title>
         {children}
       </Panel>
