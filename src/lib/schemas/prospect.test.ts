@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { interacaoSchema, mudarEtapaSchema, prospectSchema } from "./prospect";
+import { prospectSchema, novoProspectSchema, qualificacaoSchema, resultadoSchema } from "./prospect";
 
 describe("prospectSchema", () => {
   it("só o nome é obrigatório", () => {
@@ -31,41 +31,93 @@ describe("prospectSchema", () => {
   });
 });
 
-describe("interacaoSchema", () => {
-  it("exige anotação; data é opcional", () => {
-    expect(interacaoSchema.safeParse({ anotacao: "  " }).success).toBe(false);
-    expect(interacaoSchema.parse({ anotacao: " Liguei " })).toEqual({ anotacao: "Liguei" });
+function iso(dias: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+describe("resultadoSchema", () => {
+  const msg = (r: ReturnType<typeof resultadoSchema.safeParse>, campo: string) =>
+    r.success ? undefined : r.error.issues.find((i) => i.path[0] === campo)?.message;
+
+  it("exige escolher um resultado válido", () => {
+    expect(resultadoSchema.safeParse({}).success).toBe(false);
+    expect(resultadoSchema.safeParse({ resultado: "99" }).success).toBe(false);
   });
 
-  it("recusa data futura e aceita passada", () => {
-    expect(interacaoSchema.safeParse({ anotacao: "x", data: "2999-01-01T10:00" }).success).toBe(false);
-    expect(interacaoSchema.safeParse({ anotacao: "x", data: "2020-01-01T10:00" }).success).toBe(true);
-    expect(interacaoSchema.safeParse({ anotacao: "x", data: "lixo" }).success).toBe(false);
+  it("Aguardando retorno exige o canal", () => {
+    expect(msg(resultadoSchema.safeParse({ resultado: "1" }), "canal")).toBe("Informe por onde foi o contato.");
+    expect(resultadoSchema.safeParse({ resultado: "1", canal: "1", data: iso(1) }).success).toBe(true);
+  });
+
+  it("Visita marcada exige horário HH:mm", () => {
+    expect(msg(resultadoSchema.safeParse({ resultado: "5", data: iso(1) }), "hora")).toBe("Informe o horário da visita.");
+    expect(msg(resultadoSchema.safeParse({ resultado: "5", hora: "25:00" }), "hora")).toBe("Horário inválido.");
+    expect(resultadoSchema.safeParse({ resultado: "5", hora: "14:30", data: iso(0) }).success).toBe(true);
+  });
+
+  it("Sem interesse aceita só motivos de 1 a 5; Local não existe, de 11 a 13", () => {
+    expect(msg(resultadoSchema.safeParse({ resultado: "9" }), "motivo")).toBe("Escolha o motivo para encerrar.");
+    expect(resultadoSchema.safeParse({ resultado: "9", motivo: "13" }).success).toBe(false);
+    expect(resultadoSchema.safeParse({ resultado: "9", motivo: "3" }).success).toBe(true);
+    expect(resultadoSchema.safeParse({ resultado: "11", motivo: "3" }).success).toBe(false);
+    expect(resultadoSchema.safeParse({ resultado: "11", motivo: "12" }).success).toBe(true);
+  });
+
+  it("barra data no passado, mas aceita hoje e data vazia (prazo padrão)", () => {
+    expect(msg(resultadoSchema.safeParse({ resultado: "3", data: iso(-1) }), "data")).toBe(
+      "Escolha uma data de hoje em diante.",
+    );
+    expect(resultadoSchema.safeParse({ resultado: "3", data: iso(0) }).success).toBe(true);
+    expect(resultadoSchema.safeParse({ resultado: "3" }).success).toBe(true);
+  });
+
+  it("Virou cliente não exige nada além do resultado", () => {
+    expect(resultadoSchema.safeParse({ resultado: "8" }).success).toBe(true);
   });
 });
 
-describe("mudarEtapaSchema", () => {
-  const guid = "a41f79ee-658b-4f99-aa98-28be41814bf3";
-
-  it("Convertido exige a empresa", () => {
-    expect(mudarEtapaSchema.safeParse({ status: "4" }).success).toBe(false);
-    expect(mudarEtapaSchema.safeParse({ status: "4", empresaGuid: "x" }).success).toBe(false);
-    expect(mudarEtapaSchema.safeParse({ status: "4", empresaGuid: guid }).success).toBe(true);
+describe("qualificacaoSchema", () => {
+  it("todas as respostas são opcionais e aparadas", () => {
+    expect(qualificacaoSchema.parse({})).toEqual({});
+    expect(qualificacaoSchema.parse({ vagas: " 45 " }).vagas).toBe("45");
   });
 
-  it("Perdido exige o motivo", () => {
-    const r = mudarEtapaSchema.safeParse({ status: "5", anotacao: "  " });
+  it("limita cada resposta a 200 caracteres", () => {
+    expect(qualificacaoSchema.safeParse({ decisor: "x".repeat(201) }).success).toBe(false);
+  });
+});
+
+describe("novoProspectSchema", () => {
+  const valido = { nome: " Garagem Nova ", telefone: "(19) 99560-7089", cidade: "Indaiatuba", uf: "sp" };
+
+  it("normaliza nome, telefone e UF", () => {
+    expect(novoProspectSchema.parse(valido)).toEqual({
+      nome: "Garagem Nova",
+      telefone: "19995607089",
+      cidade: "Indaiatuba",
+      uf: "SP",
+    });
+  });
+
+  it("endereço é opcional", () => {
+    expect(novoProspectSchema.parse({ ...valido, observacao: "Rua Sete, 10" }).observacao).toBe("Rua Sete, 10");
+  });
+
+  it("exige nome, telefone com DDD, cidade e estado, com mensagem junto ao campo", () => {
+    const r = novoProspectSchema.safeParse({ nome: "", telefone: "123", cidade: "", uf: "ZZ" });
     expect(r.success).toBe(false);
-    if (!r.success) expect(r.error.issues[0].message).toBe("Informe o motivo da perda.");
-    expect(mudarEtapaSchema.safeParse({ status: "5", anotacao: "foi para o concorrente" }).success).toBe(true);
+    const msgs = r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message]));
+    expect(msgs).toMatchObject({
+      nome: "Informe o nome.",
+      telefone: "Informe DDD e número (10 ou 11 dígitos).",
+      cidade: "Informe a cidade.",
+      uf: "Escolha o estado.",
+    });
   });
 
-  it("outras etapas aceitam anotação opcional", () => {
-    expect(mudarEtapaSchema.safeParse({ status: "2" }).success).toBe(true);
-    expect(mudarEtapaSchema.safeParse({ status: "3", anotacao: "enviei proposta" }).success).toBe(true);
-  });
-
-  it("recusa etapa inexistente", () => {
-    expect(mudarEtapaSchema.safeParse({ status: "9" }).success).toBe(false);
+  it("campo ausente também gera erro", () => {
+    expect(novoProspectSchema.safeParse({ nome: "X" }).success).toBe(false);
   });
 });

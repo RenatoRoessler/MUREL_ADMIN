@@ -46,9 +46,22 @@ describe("cobrancasFiltrosSchema", () => {
 });
 
 describe("prospectFiltrosSchema e demais", () => {
-  it("visão padrão é lista", () => {
-    expect(prospectFiltrosSchema.parse({}).visao).toBe("lista");
-    expect(prospectFiltrosSchema.parse({ visao: "quadro" }).visao).toBe("quadro");
+  it("aba padrão é Em contato e aceita só as abas da tela", () => {
+    expect(prospectFiltrosSchema.parse({}).status).toBe(2);
+    expect(prospectFiltrosSchema.parse({ status: "6" }).status).toBe(6);
+    expect(prospectFiltrosSchema.parse({ status: "4" }).status).toBe(2); // Convertido só existe no placar
+    expect(prospectFiltrosSchema.parse({ status: "xx" }).status).toBe(2);
+  });
+
+  it("carteira e ficha vêm da URL e valores inválidos são ignorados", () => {
+    const guid = "a41f79ee-658b-4f99-aa98-28be41814bf3";
+    expect(prospectFiltrosSchema.parse({ responsavelGuid: guid, ficha: "12", uf: "sp" })).toMatchObject({
+      responsavelGuid: guid,
+      ficha: 12,
+    });
+    const f = prospectFiltrosSchema.parse({ responsavelGuid: "x", ficha: "abc" });
+    expect(f.responsavelGuid).toBeUndefined();
+    expect(f.ficha).toBeUndefined();
   });
 
   it("auditoria aceita empresaGuid uuid", () => {
